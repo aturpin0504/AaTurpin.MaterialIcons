@@ -1,4 +1,4 @@
 <Solution>
-  <Project Path="AaTurpin.Maui.MaterialIcons.Generator/AaTurpin.Maui.MaterialIcons.Generator.csproj" />
   <Project Path="AaTurpin.Maui.MaterialIcons/AaTurpin.Maui.MaterialIcons.csproj" />
+  <Project Path="AaTurpin.Wpf.MaterialIcons/AaTurpin.Wpf.MaterialIcons.csproj" />
 </Solution>

@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows7.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <DefineConstants>$(DefineConstants);WPF</DefineConstants>
+
+    <!-- NuGet Package Metadata -->
+    <PackageId>AaTurpin.Wpf.MaterialIcons</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>AaTurpin</Authors>
+    <Description>Complete Google Material Icons (2,234 icons) and Material Symbols (4,304 symbols) library for WPF with zero-setup FontFamily support.</Description>
+    <PackageTags>wpf;material-icons;material-symbols;icons;symbols;google-fonts</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/aturpin0504/AaTurpin.Maui.MaterialIcons</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/aturpin0504/AaTurpin.Maui.MaterialIcons.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReleaseNotes>Initial 1.0.0 release with all Google Material Icons across Filled, Outlined, Rounded, and Sharp styles, plus Material Symbols across Outlined, Rounded, and Sharp styles for WPF.</PackageReleaseNotes>
+    <Copyright>Copyright (c) 2026 aturpin0504</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\Icons.g.cs" Link="Icons.g.cs" />
+    <Compile Include="..\Shared\Symbols.g.cs" Link="Symbols.g.cs" />
+    <Resource Include="..\Shared\Fonts\*.ttf" Link="Fonts\%(Filename)%(Extension)" />
+    <Resource Include="..\Shared\Fonts\*.otf" Link="Fonts\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Pack README.md (for NuGet.org / VS Package Manager) -->
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

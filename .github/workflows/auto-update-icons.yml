@@ -1,4 +1,4 @@
-name: Auto-Update Google Material Icons
+name: Auto-Update Google Material Symbols
 
 on:
   schedule:
@@ -25,105 +25,129 @@ jobs:
       - name: Install .NET MAUI Workload
         run: dotnet workload install maui-android
 
-      - name: Download latest Google Material Icons fonts & codepoints and count icons
-        id: sync_icons
+      - name: Download latest Google Material Symbols fonts & codepoints
+        id: sync_symbols
         shell: pwsh
         run: |
-          $fontsDir = "AaTurpin.Maui.MaterialIcons/Fonts"
-          $codepointsPath = "$fontsDir/MaterialIcons-Regular.codepoints"
+          $fontsDir = "Shared/Fonts"
+          $codepointsFile = "MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].codepoints"
+          $codepointsPath = "$fontsDir/$codepointsFile"
 
-          # 1. Count existing icons before downloading
+          # 1. Count existing symbols before downloading
           $oldCount = 0
           if (Test-Path $codepointsPath) {
               $oldCount = (Get-Content $codepointsPath | Where-Object { $_.Trim() -ne "" }).Count
           }
 
-          # 2. Download the latest .codepoints and 4 font files from Google
-          $baseUrl = "https://raw.githubusercontent.com/google/material-design-icons/master/font"
+          # 2. Download the latest .codepoints and 3 variable font files from Google
+          $baseUrl = "https://raw.githubusercontent.com/google/material-design-icons/master/variablefont"
           $files = @(
-              "MaterialIcons-Regular.codepoints",
-              "MaterialIcons-Regular.ttf",
-              "MaterialIconsOutlined-Regular.otf",
-              "MaterialIconsRound-Regular.otf",
-              "MaterialIconsSharp-Regular.otf"
+              "MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].codepoints",
+              "MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].ttf",
+              "MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf",
+              "MaterialSymbolsSharp[FILL,GRAD,opsz,wght].ttf"
           )
           foreach ($file in $files) {
               Write-Host "Downloading $file..."
               Invoke-WebRequest -Uri "$baseUrl/$file" -OutFile "$fontsDir/$file"
           }
 
-          # 3. Count the new total number of icons
+          # 3. Count the new total number of symbols
           $newCount = (Get-Content $codepointsPath | Where-Object { $_.Trim() -ne "" }).Count
           $addedCount = $newCount - $oldCount
           $formattedCount = "{0:N0}" -f $newCount
 
-          Write-Host "Old icon count: $oldCount"
-          Write-Host "New icon count: $newCount ($addedCount added)"
+          Write-Host "Old symbol count: $oldCount"
+          Write-Host "New symbol count: $newCount ($addedCount added)"
 
           "old_count=$oldCount" >> $env:GITHUB_OUTPUT
           "new_count=$newCount" >> $env:GITHUB_OUTPUT
           "added_count=$addedCount" >> $env:GITHUB_OUTPUT
           "formatted_count=$formattedCount" >> $env:GITHUB_OUTPUT
+          "codepoints_path=$codepointsPath" >> $env:GITHUB_OUTPUT
 
-      - name: Check if Google updated any fonts or codepoints
+      - name: Check if Material Symbols fonts or codepoints changed
         id: git_check
         shell: pwsh
         run: |
           $status = git status --porcelain
+          $codepointsChanged = [bool](git status --porcelain -- "${{ steps.sync_symbols.outputs.codepoints_path }}")
           if ($status) {
-              Write-Host "Changes detected!"
+              Write-Host "Changes detected! Codepoints changed: $codepointsChanged"
               "changed=true" >> $env:GITHUB_OUTPUT
+              "codepoints_changed=$($codepointsChanged.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
           } else {
               Write-Host "No upstream changes."
               "changed=false" >> $env:GITHUB_OUTPUT
+              "codepoints_changed=false" >> $env:GITHUB_OUTPUT
           }
 
-      - name: Bump version, update icon counts, verify build, and pack
+      - name: Regenerate Symbols.g.cs when codepoints changed
+        if: steps.git_check.outputs.codepoints_changed == 'true'
+        shell: pwsh
+        run: |
+          ./scripts/Generate-Glyphs.ps1 `
+            -CodepointsPath "${{ steps.sync_symbols.outputs.codepoints_path }}" `
+            -OutputPath "Shared/Symbols.g.cs" `
+            -ClassName "Symbols" `
+            -Label "Material Symbol"
+
+      - name: Bump versions, update symbol counts, verify build, and pack
         if: steps.git_check.outputs.changed == 'true'
         shell: pwsh
         run: |
-          $csprojPath = "AaTurpin.Maui.MaterialIcons/AaTurpin.Maui.MaterialIcons.csproj"
-          $newCount = "${{ steps.sync_icons.outputs.new_count }}"
-          $addedCount = [int]"${{ steps.sync_icons.outputs.added_count }}"
-          $formattedCount = "${{ steps.sync_icons.outputs.formatted_count }}"
+          $csprojPaths = @(
+              "AaTurpin.Maui.MaterialIcons/AaTurpin.Maui.MaterialIcons.csproj",
+              "AaTurpin.Wpf.MaterialIcons/AaTurpin.Wpf.MaterialIcons.csproj"
+          )
+          $addedCount = [int]"${{ steps.sync_symbols.outputs.added_count }}"
+          $formattedCount = "${{ steps.sync_symbols.outputs.formatted_count }}"
 
-          # 1. Fetch Google's latest commit SHA & date for Release Notes
-          $upstream = Invoke-RestMethod "https://api.github.com/repos/google/material-design-icons/commits?path=font&per_page=1"
+          # 1. Fetch Google's latest commit SHA & date for variablefont/
+          $upstream = Invoke-RestMethod "https://api.github.com/repos/google/material-design-icons/commits?path=variablefont&per_page=1"
           $sha = $upstream[0].sha.Substring(0, 7)
           $date = $upstream[0].commit.committer.date.Substring(0, 10)
+          $diffSummary = if ($addedCount -gt 0) { "+$addedCount new symbols ($formattedCount total)" } else { "$formattedCount total symbols" }
 
-          # 2. Bump Patch version and update Description & PackageReleaseNotes in .csproj
-          [xml]$xml = Get-Content $csprojPath
-          $propGroup = $xml.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1
-          $v = [version]$propGroup.Version
-          $newVersion = "$($v.Major).$($v.Minor).$($v.Build + 1)"
-          $propGroup.Version = $newVersion
-          $propGroup.Description = "Complete Google Material Icons library for .NET MAUI (all $formattedCount icons across Filled, Outlined, Rounded, and Sharp styles) with one-line .UseMaterialIcons() registration."
+          # 2. Bump Patch version and update PackageReleaseNotes in both .csproj files
+          $newVersion = $null
+          foreach ($csprojPath in $csprojPaths) {
+              [xml]$xml = Get-Content $csprojPath
+              $propGroup = $xml.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1
+              $v = [version]$propGroup.Version
+              $newVersion = "$($v.Major).$($v.Minor).$($v.Build + 1)"
+              $propGroup.Version = $newVersion
+              $propGroup.PackageReleaseNotes = "Synced Material Symbols with google/material-design-icons@$sha ($date) — $diffSummary."
+              $xml.Save((Resolve-Path $csprojPath))
+          }
 
-          $diffSummary = if ($addedCount -gt 0) { "+$addedCount new icons ($formattedCount total)" } else { "$formattedCount total icons" }
-          $propGroup.PackageReleaseNotes = "Synced with google/material-design-icons@$sha ($date) — $diffSummary."
-          $xml.Save((Resolve-Path $csprojPath))
-
-          # 3. Update the icon count in README.md and readme.txt if present
-          foreach ($docFile in @("README.md", "AaTurpin.Maui.MaterialIcons/README.md", "AaTurpin.Maui.MaterialIcons/readme.txt")) {
+          # 3. Update the symbol count in README files
+          $docFiles = @(
+              "README.md",
+              "AaTurpin.Maui.MaterialIcons/README.md",
+              "AaTurpin.Wpf.MaterialIcons/README.md"
+          )
+          foreach ($docFile in $docFiles) {
               if (Test-Path $docFile) {
                   $text = Get-Content $docFile -Raw
-                  $text = [regex]::Replace($text, '\b\d{1,2},\d{3}(?=\s+(Google\s+)?Material\s+Icons|\s+icons\b)', $formattedCount)
+                  $text = [regex]::Replace($text, '\b\d{1,2},\d{3}(?=\s+(Google\s+)?Material\s+Symbols|\s+symbols\b)', $formattedCount)
                   Set-Content -Path $docFile -Value $text -NoNewline
               }
           }
 
-          # 4. Verify the solution builds cleanly (runs the Roslyn Source Generator!)
-          dotnet build $csprojPath -c Release
+          # 4. Verify the solution builds cleanly across MAUI and WPF
+          dotnet build AaTurpin.MaterialIcons.slnx -c Release
 
-          # 5. Pack the NuGet package
-          dotnet pack $csprojPath -c Release --no-build -o ./artifacts
+          # 5. Pack both NuGet packages
+          foreach ($csprojPath in $csprojPaths) {
+              dotnet pack $csprojPath -c Release --no-build -o ./artifacts
+          }
 
-          # 6. Commit and tag the updated fonts, docs & version back to GitHub
+          # 6. Commit and tag the updated fonts, generated code, docs & versions back to GitHub
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add .
-          git commit -m "chore: sync Material Icons from google/material-design-icons (v$newVersion - $formattedCount icons)"
+          git commit -m "chore: sync Material Symbols from google/material-design-icons (v$newVersion - $formattedCount symbols)"
           git tag "v$newVersion"
           git push origin HEAD --tags
 

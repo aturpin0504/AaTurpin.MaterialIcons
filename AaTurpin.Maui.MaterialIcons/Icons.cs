@@ -22,7 +22,7 @@ public enum IconStyle
 }
 
 /// <summary>
-/// <see cref="MauiAppBuilder"/> registration extensions for Google Material Icons.
+/// <see cref="MauiAppBuilder"/> registration extensions for Google Material Icons and Material Symbols.
 /// </summary>
 public static class MaterialIconsExtensions
 {
@@ -40,12 +40,36 @@ public static class MaterialIconsExtensions
             fonts.AddEmbeddedResourceFont(typeof(Icons).Assembly, "MaterialIconsSharp-Regular.otf", Icons.FontFamilySharp);
         });
     }
+
+    /// <summary>
+    /// Registers all 3 Google Material Symbol font styles (<c>Outlined</c>, <c>Rounded</c>, and <c>Sharp</c>)
+    /// embedded in <c>AaTurpin.Maui.MaterialIcons</c>.
+    /// </summary>
+    public static MauiAppBuilder UseMaterialSymbols(this MauiAppBuilder builder)
+    {
+        return builder.ConfigureFonts(fonts =>
+        {
+            fonts.AddEmbeddedResourceFont(typeof(Symbols).Assembly, "MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].ttf", Symbols.FontFamilyOutlined);
+            fonts.AddEmbeddedResourceFont(typeof(Symbols).Assembly, "MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf", Symbols.FontFamilyRounded);
+            fonts.AddEmbeddedResourceFont(typeof(Symbols).Assembly, "MaterialSymbolsSharp[FILL,GRAD,opsz,wght].ttf", Symbols.FontFamilySharp);
+        });
+    }
+
+    /// <summary>
+    /// Registers both Google Material Icons and Google Material Symbols font styles
+    /// embedded in <c>AaTurpin.Maui.MaterialIcons</c>.
+    /// </summary>
+    public static MauiAppBuilder UseMaterialIconsAndSymbols(this MauiAppBuilder builder)
+    {
+        return builder
+            .UseMaterialIcons()
+            .UseMaterialSymbols();
+    }
 }
 
 /// <summary>
 /// Flutter-style Google Material Icons catalog.
-/// All 2,235 icon glyph constants are generated at compile time into this partial class
-/// by <c>MaterialIconsGenerator</c> from <c>Fonts/MaterialIcons-Regular.codepoints</c>.
+/// All icon glyph constants are in <c>Icons.g.cs</c> from <c>Fonts/MaterialIcons-Regular.codepoints</c>.
 /// </summary>
 public static partial class Icons
 {
