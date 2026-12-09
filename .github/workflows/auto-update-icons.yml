@@ -37,12 +37,17 @@ jobs:
         run: |
           $fontsDir = "Shared/Fonts"
           $codepointsFile = "MaterialSymbolsOutlined[FILL,GRAD,opsz,wght].codepoints"
-          $codepointsPath = "$fontsDir/$codepointsFile"
+          $codepointsPath = Join-Path $fontsDir $codepointsFile
+
+          New-Item -ItemType Directory -Path $fontsDir -Force | Out-Null
 
           # 1. Count existing symbols before downloading
           $oldCount = 0
-          if (Test-Path $codepointsPath) {
-              $oldCount = (Get-Content $codepointsPath | Where-Object { $_.Trim() -ne "" }).Count
+          if (Test-Path -LiteralPath $codepointsPath) {
+              $oldCount = @(
+                  Get-Content -LiteralPath $codepointsPath |
+                  Where-Object { $_.Trim() -ne "" }
+              ).Count
           }
 
           # 2. Download the latest .codepoints and 3 variable font files from Google
@@ -59,7 +64,11 @@ jobs:
           }
 
           # 3. Count the new total number of symbols
-          $newCount = (Get-Content $codepointsPath | Where-Object { $_.Trim() -ne "" }).Count
+          $newCount = @(
+              Get-Content -LiteralPath $codepointsPath |
+              Where-Object { $_.Trim() -ne "" }
+          ).Count
+          
           $addedCount = $newCount - $oldCount
           $formattedCount = "{0:N0}" -f $newCount
 
