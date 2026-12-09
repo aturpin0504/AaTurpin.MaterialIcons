@@ -5,6 +5,12 @@ on:
     # Runs every Monday at 06:00 UTC
     - cron: '0 6 * * 1'
   workflow_dispatch: # Allows manual trigger from the GitHub Actions tab
+    inputs:
+      force_publish:
+        description: 'Force version bump, pack, and NuGet publish even if Material Symbols did not change'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -93,7 +99,7 @@ jobs:
             -Label "Material Symbol"
 
       - name: Bump versions, update symbol counts, verify build, and pack
-        if: steps.git_check.outputs.changed == 'true'
+        if: steps.git_check.outputs.changed == 'true' || inputs.force_publish == true
         shell: pwsh
         run: |
           $csprojPaths = @(
@@ -152,12 +158,12 @@ jobs:
           git push origin HEAD --tags
 
       - name: Sign in to NuGet via Trusted Publishing (OIDC)
-        if: steps.git_check.outputs.changed == 'true'
+        if: steps.git_check.outputs.changed == 'true' || inputs.force_publish == true
         uses: NuGet/login@v1
         id: nuget_login
         with:
           user: aaturpin
 
       - name: Publish to NuGet.org
-        if: steps.git_check.outputs.changed == 'true'
+        if: steps.git_check.outputs.changed == 'true' || inputs.force_publish == true
         run: dotnet nuget push ./artifacts/*.nupkg --api-key ${{ steps.nuget_login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate

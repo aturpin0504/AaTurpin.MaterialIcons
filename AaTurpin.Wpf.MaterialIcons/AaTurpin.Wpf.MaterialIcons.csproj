@@ -17,8 +17,8 @@
     <PackageTags>wpf;material-icons;material-symbols;icons;symbols;google-fonts</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageProjectUrl>https://github.com/aturpin0504/AaTurpin.Maui.MaterialIcons</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/aturpin0504/AaTurpin.Maui.MaterialIcons.git</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/aturpin0504/AaTurpin.MaterialIcons</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/aturpin0504/AaTurpin.MaterialIcons.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReleaseNotes>Initial 1.0.0 release with all Google Material Icons across Filled, Outlined, Rounded, and Sharp styles, plus Material Symbols across Outlined, Rounded, and Sharp styles for WPF.</PackageReleaseNotes>
     <Copyright>Copyright (c) 2026 aturpin0504</Copyright>
